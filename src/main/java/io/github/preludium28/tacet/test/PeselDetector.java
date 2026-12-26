@@ -6,12 +6,15 @@ import ch.qos.logback.core.AppenderBase;
 import io.github.preludium28.tacet.PeselMasker;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Remembers log entries that contain a PESEL. Keeps only masked text, never the number itself. */
+/** Reports log entries that contain a PESEL. Keeps only masked text, never the number itself. */
 class PeselDetector extends AppenderBase<ILoggingEvent> {
 
-    private final List<String> leaks = new CopyOnWriteArrayList<>();
+    private final List<String> leaks;
+
+    PeselDetector(List<String> leaks) {
+        this.leaks = leaks;
+    }
 
     @Override
     protected void append(ILoggingEvent event) {
@@ -39,10 +42,6 @@ class PeselDetector extends AppenderBase<ILoggingEvent> {
         }
     }
 
-    List<String> leaks() {
-        return leaks;
-    }
-
     private static String describe(ILoggingEvent event, List<String> places) {
         StackTraceElement[] caller = event.getCallerData();
         String location = caller.length == 0 ? "" : " (" + caller[0].getFileName() + ":" + caller[0].getLineNumber() + ")";
@@ -50,7 +49,7 @@ class PeselDetector extends AppenderBase<ILoggingEvent> {
                 + ", in " + String.join(", ", places) + ": " + event.getFormattedMessage();
     }
 
-    private static boolean hasPesel(String text) {
+    static boolean hasPesel(String text) {
         return text != null && !PeselMasker.mask(text).equals(text);
     }
 }
